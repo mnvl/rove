@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-06
+
 ### Added
 
 - `operator <`, `<=`, `>` and `>=` of two vectors of the same type: lexicographic (the first component that differs decides, as
