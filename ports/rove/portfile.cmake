@@ -14,7 +14,7 @@ else()
         REPO mnvl/rove
         REF "v${VERSION}"
         # the SHA512 of the release's archive: vcpkg prints it when this is wrong
-        SHA512 91e5f93c61b469cff6e8c8bd2118cbbb6d0c72b0ebadc41fbb4482fc9287e9453663c04d5cac858b2411562673622e034ef5f62454cabceca4f195f198b1c4b0
+        SHA512 2ee36428237867021917dc367f71d7381e6da801f1f5b6121eb879da255ab9ab3fff1257c2228efe93602d08de3c56a9621e6d581bc87877f0f349bf3c98fba0
         HEAD_REF main
     )
 endif()
