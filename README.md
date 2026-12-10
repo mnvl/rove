@@ -162,6 +162,7 @@ give Python's floats (doubles), and `perspective_matrix` and `ortho_matrix` give
 pyrove.delta_angle(3.0, -3.0)                         # 0.283: the short way, across the seam
 x = pyrove.damp(x, target, 4.0, dt)                   # numbers, vec2 and vec3: the same end however dt is cut
 x, v = pyrove.critically_damped(x, v, target, 6.0, dt)    # returns (value, velocity)
+x, v = pyrove.critically_damped(x, v, target, target_velocity, 6.0, dt)    # after a moving target
 
 # vec.h: all_less (and _equal, all_greater...), min, max, abs, clamp, is_finite, project, reject, reflect, angle_between,
 # signed_angle (2D, or 3D about an axis); vec4(vec3, w); vec4 * vec4
@@ -347,7 +348,8 @@ versions.
 ### Scalars (`scalar.h`)
 - `lerp`, `inverse_lerp`, `remap`, `smoothstep`, `clamp`, `fract`, `radians`, `degrees`
 - `wrap`, `wrap_to_pi`, `wrap_to_two_pi`, `delta_angle` (float, double and dfloat)
-- `damp` (exponential, the same however the time is cut into steps), `move_towards`, `critically_damped` (an exact spring step)
+- `damp` (exponential, the same however the time is cut into steps), `move_towards`, `critically_damped` (an exact spring step, after a
+  still target or one moving at a steady velocity)
 
 ### Matrices (`matrix.h`)
 - Setters: `identity()`, `zero()`, `translation()`, `translate()`, `rotation()`, `rotate()`, `scaling()`, `scale()`, `lookat()`,

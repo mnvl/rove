@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `critically_damped(value, velocity, target, target_velocity, omega, dt)`: the critically damped spring after a target moving at a
+  steady velocity, its exact solution (it runs with the target, `2 target_velocity / omega` behind it; any cut of the time ends in
+  the same place). `omega` must be over 0. In Python too, for numbers and vectors.
+
 ## [3.1.0] - 2026-12-06
 
 ### Added

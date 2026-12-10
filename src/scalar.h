@@ -320,5 +320,27 @@ critically_damped(V &value, V &velocity, V const &target, T omega, T dt) {
 	velocity = (velocity - a * (omega * dt)) * e;
 }
 
+// The same spring after a target that moves at a steady target_velocity: target is where it is at the step's start, and it is at
+// target + target_velocity dt at the end (a camera after a moving subject, the target sampled once a frame).  The exact solution:
+// the spring runs with the target, 2 target_velocity / omega behind it, and its distance from that runs as the still spring's,
+// so any cut of the time ends in the same place.  A target at rest is the still spring's step.  omega must be over 0 (a spring of
+// no stiffness never catches a moving target), dt 0 or more: std::invalid_argument otherwise.
+template<class V, class T> inline void
+critically_damped(V &value, V &velocity, V const &target, V const &target_velocity, T omega, T dt) {
+	if (!(omega > 0)) {
+		using std::to_string;
+		throw std::invalid_argument("critically_damped: omega must be over 0 for a moving target, got " + to_string(omega));
+	}
+	detail::require_not_negative(dt, "critically_damped: dt");
+	using std::exp;
+	V const lag = target_velocity * (T(2) / omega);
+	V const d = value - (target - lag);          // from where it would run with the target
+	V const dv = velocity - target_velocity;
+	V const a = dv + d * omega;
+	T const e = exp(-omega * dt);
+	value = target + target_velocity * dt - lag + (d + a * dt) * e;
+	velocity = target_velocity + (dv - a * (omega * dt)) * e;
+}
+
 }
 

@@ -7,6 +7,7 @@
 #include <numbers>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 #include <rove/scalar.h>
 #include <rove/vec.h>
 #include "test_tolerance.h"
@@ -452,6 +453,51 @@ BOOST_AUTO_TEST_CASE(a_critically_damped_spring_follows_its_exact_curve)
 	BOOST_REQUIRE(p.length() < 1e-5f);
 	BOOST_REQUIRE_THROW(rove::critically_damped(x, v, 0.0, -1.0, 0.1), std::invalid_argument);
 	BOOST_REQUIRE_THROW(rove::critically_damped(x, v, 0.0, 1.0, -0.1), std::invalid_argument);
+}
+
+BOOST_AUTO_TEST_CASE(a_critically_damped_spring_after_a_moving_target)
+{
+	// a target at rest: the same step as the spring's after a still one
+	double x1 = 2, v1 = -3, x2 = 2, v2 = -3;
+	rove::critically_damped(x1, v1, 0.5, 0.0, 6.0, 0.2);
+	rove::critically_damped(x2, v2, 0.5, 6.0, 0.2);
+	BOOST_REQUIRE(std::abs(x1 - x2) < 1e-12 && std::abs(v1 - v2) < 1e-12);
+	// it is the spring's equation x'' = w^2 (g - x) - 2 w x' for a target g = g0 + s t: checked by finite differences of the steps
+	double const w = 3, g0 = 1, s = 2, x0 = -1, u0 = 4, h = 1e-4;
+	auto at = [&](double t) { double x = x0, v = u0; rove::critically_damped(x, v, g0, s, w, t); return std::pair(x, v); };
+	for (double t : {0.05, 0.4, 1.3}) {
+		auto const [x, v] = at(t);
+		auto const [xa, va] = at(t + h);
+		auto const [xb, vb] = at(t - h);
+		BOOST_REQUIRE(std::abs((xa - xb) / (2 * h) - v) < 1e-6);
+		BOOST_REQUIRE(std::abs((xa - 2 * x + xb) / (h * h) - (w * w * (g0 + s * t - x) - 2 * w * v)) < 1e-3);
+	}
+	// any cut of the time ends in the same place, the target moved on step by step
+	double xc = x0, vc = u0, g = g0;
+	for (int k = 0; k < 50; ++k) {
+		rove::critically_damped(xc, vc, g, s, w, 0.01);
+		g += s * 0.01;
+	}
+	auto const [xo, vo] = at(0.5);
+	BOOST_REQUIRE(std::abs(xc - xo) < 1e-10 && std::abs(vc - vo) < 1e-10);
+	// long after, it runs with the target at its speed, 2 s / w behind it
+	auto const [xl, vl] = at(20);
+	BOOST_REQUIRE(std::abs(vl - s) < 1e-9);
+	BOOST_REQUIRE(std::abs((g0 + s * 20) - xl - 2 * s / w) < 1e-9);
+	// no time is no change; vectors too
+	double xz = x0, vz = u0;
+	rove::critically_damped(xz, vz, g0, s, w, 0.0);
+	BOOST_REQUIRE(xz == x0 && vz == u0);
+	rove::vec<2> p(0, 0), u(0, 0);
+	rove::critically_damped(p, u, rove::vec<2>(0, 0), rove::vec<2>(1, -2), 4.0f, 30.0f);
+	BOOST_REQUIRE((u - rove::vec<2>(1, -2)).length() < 1e-4f);
+	BOOST_REQUIRE((rove::vec<2>(30, -60) - p - rove::vec<2>(1, -2) * 0.5f).length() < 1e-3f);
+	// a spring of no stiffness never catches a moving target: refused, as are negative times
+	BOOST_REQUIRE_THROW(rove::critically_damped(x1, v1, 0.0, 1.0, 0.0, 0.1), std::invalid_argument);
+	BOOST_REQUIRE_THROW(rove::critically_damped(x1, v1, 0.0, 1.0, -1.0, 0.1), std::invalid_argument);
+	BOOST_REQUIRE_THROW(rove::critically_damped(x1, v1, 0.0, 1.0, 1.0, -0.1), std::invalid_argument);
+	double const nan = std::numeric_limits<double>::quiet_NaN();
+	BOOST_REQUIRE_THROW(rove::critically_damped(x1, v1, 0.0, 1.0, nan, 0.1), std::invalid_argument);
 }
 
 BOOST_AUTO_TEST_CASE(delta_angle_is_the_short_turn_across_the_seam)

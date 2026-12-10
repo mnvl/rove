@@ -121,6 +121,30 @@ class TestSteps(unittest.TestCase):
         with self.assertRaises(ValueError):
             pyrove.critically_damped(0.0, 0.0, 1.0, 1.0, -0.1)
 
+    def test_critically_damped_after_a_moving_target(self):
+        omega, x0, v0, g0, s = 3.0, -1.0, 4.0, 1.0, 2.0
+        # its target at rest: the still target's step
+        self.assertEqual(pyrove.critically_damped(x0, v0, g0, 0.0, omega, 0.3), pyrove.critically_damped(x0, v0, g0, omega, 0.3))
+        # cut into steps, the target moved on each: the same place as one step
+        x, v, g = x0, v0, g0
+        for _ in range(10):
+            x, v = pyrove.critically_damped(x, v, g, s, omega, 0.05)
+            g += s * 0.05
+        once = pyrove.critically_damped(x0, v0, g0, s, omega, 0.5)
+        self.assertAlmostEqual(x, once[0], places=12)
+        self.assertAlmostEqual(v, once[1], places=12)
+        # long after: at the target's speed, 2 s / omega behind it
+        xl, vl = pyrove.critically_damped(x0, v0, g0, s, omega, 30.0)
+        self.assertAlmostEqual(vl, s, places=9)
+        self.assertAlmostEqual(g0 + s * 30.0 - xl, 2 * s / omega, places=9)
+        xf, vf = pyrove.critically_damped(pyrove.vec3d(0, 0, 0), pyrove.vec3d(0, 0, 0), pyrove.vec3d(0, 0, 0), pyrove.vec3d(1, 0, 0), 2.0, 0.1)
+        self.assertIsInstance(xf, pyrove.vec3d)
+        self.assertGreater(vf.x, 0.0)
+        with self.assertRaises(ValueError):
+            pyrove.critically_damped(0.0, 0.0, 1.0, 1.0, 0.0, 0.1)
+        with self.assertRaises(ValueError):
+            pyrove.critically_damped(0.0, 0.0, 1.0, 1.0, 1.0, -0.1)
+
     def test_critically_damped_vectors_from_rest_never_overshoot(self):
         x, v = pyrove.vec3d(0, 0, 0), pyrove.vec3d(0, 0, 0)
         target = pyrove.vec3d(1, -2, 3)
