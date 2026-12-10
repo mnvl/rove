@@ -31,6 +31,10 @@ void bind_steps(nb::module_ &m) {
 		rove::critically_damped(value, velocity, target, omega, dt);
 		return std::make_pair(value, velocity);
 	}, "value"_a, "velocity"_a, "target"_a, "omega"_a, "dt"_a);
+	m.def("critically_damped", [](V value, V velocity, V const &target, V const &target_velocity, T omega, T dt) {
+		rove::critically_damped(value, velocity, target, target_velocity, omega, dt);
+		return std::make_pair(value, velocity);
+	}, "value"_a, "velocity"_a, "target"_a, "target_velocity"_a, "omega"_a, "dt"_a);
 }
 
 }
@@ -65,6 +69,12 @@ void bind_scalar_functions(nb::module_ &m) {
 	}, "value"_a, "velocity"_a, "target"_a, "omega"_a, "dt"_a,
 		"One step of dt of a critically damped spring, its exact solution: (value, velocity) after it. "
 		"ValueError for a negative omega or dt. For numbers and vectors.");
+	m.def("critically_damped", [](double value, double velocity, double target, double target_velocity, double omega, double dt) {
+		rove::critically_damped(value, velocity, target, target_velocity, omega, dt);
+		return std::make_pair(value, velocity);
+	}, "value"_a, "velocity"_a, "target"_a, "target_velocity"_a, "omega"_a, "dt"_a,
+		"The same spring after a target moving at target_velocity (target: where it is at the step's start): (value, velocity) after "
+		"dt. ValueError unless omega is over 0, and for a negative dt. For numbers and vectors.");
 	bind_steps<rove::vec<2, float>, float>(m);
 	bind_steps<rove::vec<3, float>, float>(m);
 	bind_steps<rove::vec<2, double>, double>(m);
