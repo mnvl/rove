@@ -8,6 +8,7 @@ built or traced a tree).
 The oracle: while one thread is in the call, the main thread wakes every millisecond to take a timestamp.  With the GIL held through
 the call it cannot wake until the call is over; released, its longest gap is a few milliseconds, far below the call.  (The queries
 that return items keep the GIL: building their Python lists is most of their time, and it needs it.)"""
+import math
 import sys
 import threading
 import time
@@ -120,7 +121,18 @@ class TestTheGilIsReleased(unittest.TestCase):
         np.testing.assert_allclose(out["r"][0], ground, rtol=1e-4)
 
     def test_build(self):
-        tree = _grid_tree(800, built=False)       # 600 built in under 0.1 s with clang, too short to tell
+        # A ground of a size fixed here gets quicker to build as machines and rove get faster (800^2 cells built in over 0.1 s, then
+        # under it with rove 3.1.0 on a recent Mac): so it is made as large as takes some 0.25 s to build here, from the time of a
+        # small one (a build is as long as its triangles, nearly).  The size is n of 2 n^2 triangles; build() can be made again.
+        n = 300
+        for _ in range(3):
+            tree = _grid_tree(n, built=False)
+            start = time.perf_counter()
+            tree.build()
+            took = time.perf_counter() - start
+            if took > 0.2:
+                break
+            n = math.ceil(n * math.sqrt(0.25 / took))
         self.assert_runs_alongside(tree.build, "build")
         self.assertEqual(len(tree.query_aabb_items(pyrove.aabb3(pyrove.vec3(10.2, 10.2, -1), pyrove.vec3(10.3, 10.3, 1)))), 2)
 
