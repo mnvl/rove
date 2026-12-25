@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2004-2026 Manvel Avetisian
 
+#include <algorithm>
+#include <cmath>
+#include <random>
+
 #include <boost/test/unit_test.hpp>
 #include <rove/matrix.h>
 #include <rove/obb.h>
@@ -246,6 +250,42 @@ BOOST_AUTO_TEST_CASE(a_sphere_meets_the_frustum_unless_it_is_wholly_outside_a_pl
 	BOOST_REQUIRE(f.test_intersection(rove::sphere<3>(rove::vec<3>(0, -20, 10), 7.2f)));
 	// a sphere is never refused where its box is met by a plane test and it reaches inside
 	BOOST_REQUIRE(f.test_intersection(rove::sphere<3>(rove::vec<3>(0, 0, 0.5f), 0.6f)));
+}
+
+/// A box is out exactly when all its eight corners are behind one of the planes: asked of the corners, one by one, of boxes about the frustum of every shape and turn.
+BOOST_AUTO_TEST_CASE(a_box_is_out_when_its_corners_are_all_behind_one_plane)
+{
+	std::mt19937 rng(17);
+	std::uniform_real_distribution<float> any(-1, 1);
+	int out = 0, in = 0, near_it = 0;
+	for (int k = 0; k < 20000; ++k)
+	{
+		rove::matrix<4, 4> projection, view;
+		projection.perspective(0.9f, 1.6f, 0.5f, 60);
+		view.lookat(rove::vec<3>(any(rng), any(rng), any(rng)) * 20.0f, rove::vec<3>(any(rng), any(rng), any(rng)) * 5.0f + rove::vec<3>(0, 0, 40), rove::vec<3>(0, 1, 0));
+		rove::frustum<> const f(projection * view);
+		auto const edge = [&] { return rove::vec<3>(any(rng), any(rng), any(rng)) * (k % 3 == 0 ? 0.01f : k % 3 == 1 ? 6.0f : 60.0f); };
+		rove::obb<3> const box(rove::vec<3>(any(rng), any(rng), any(rng)) * 60.0f, edge(), edge(), edge());
+		bool behind_one = false, close = false;
+		for (rove::plane<> const &p : f.planes)
+		{
+			float most = -1e30f, scale = std::abs(p.D);
+			for (size_t c = 0; c < rove::obb<3>::vertices_count; ++c)
+				most = std::max(most, p.apply(box.vertex(c)));
+			behind_one |= most < 0;
+			close |= std::abs(most) < 1e-3f + 1e-5f * scale;
+		}
+		if (close)          // (on the plane, to the rounding of either way)
+		{
+			++near_it;
+			continue;
+		}
+		BOOST_REQUIRE_EQUAL(f.test_intersection(box), !behind_one);
+		(behind_one ? out : in) += 1;
+	}
+	BOOST_TEST(out > 2000);
+	BOOST_TEST(in > 2000);
+	BOOST_TEST(near_it < 200);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
