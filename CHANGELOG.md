@@ -11,6 +11,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   steady velocity, its exact solution (it runs with the target, `2 target_velocity / omega` behind it; any cut of the time ends in
   the same place). `omega` must be over 0. In Python too, for numbers and vectors.
 
+### Changed
+
+- `frustum::test_intersection` of a box asks each plane of the one corner farthest along its normal, not of all eight: the same answer (to the rounding, for a box that touches a plane), several
+  times cheaper.
+
 ## [3.1.0] - 2026-12-06
 
 ### Added

@@ -4,6 +4,7 @@
 #ifdef ROVE_DFLOAT
 #include "dfloat.h"
 #endif
+#include <algorithm>
 #include "aabb.h"
 #include "obb.h"
 #include "frustum.h"
@@ -88,12 +89,7 @@ bool frustum<T>::contains(vec_type const &point) const
 template<class T>
 bool frustum<T>::test_intersection(aabb_type const &bounds) const
 {
-	for (size_t i = 0; i < planes_count; ++i)
-	{
-		if (planes[i].classify(bounds) == plane_type::negative) return false;
-	}
-
-	return true;
+	return test_intersection(obb_type(bounds));
 }
 
 template<class T>
@@ -101,7 +97,11 @@ bool frustum<T>::test_intersection(obb_type const &bounds) const
 {
 	for (size_t i = 0; i < planes_count; ++i)
 	{
-		if (planes[i].classify(bounds) == plane_type::negative) return false;
+		// the box's corner farthest along the plane's normal: behind the plane (plane::classify's epsilon), they all are
+		vec_type const n = planes[i].normal();
+		T const most = planes[i].apply(bounds.origin) + std::max(T(0), dot(n, bounds.tangent)) + std::max(T(0), dot(n, bounds.normal))
+			+ std::max(T(0), dot(n, bounds.binormal));
+		if (most <= -scalar_traits<T>::default_epsilon) return false;
 	}
 
 	return true;
