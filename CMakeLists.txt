@@ -199,25 +199,25 @@ if(ROVE_PYTHON)
 
     # Python binding sources (organized by class)
     set(PYROVE_SOURCES
-        python/python_bindings.cc
-        python/bind_vec.cc
-        python/bind_matrix.cc
-        python/bind_quaternion.cc
-        python/bind_sphere.cc
-        python/bind_aabb.cc
-        python/bind_obb.cc
-        python/bind_ray.cc
-        python/bind_line.cc
-        python/bind_plane.cc
-        python/bind_triangle.cc
-        python/bind_capsule.cc
-        python/bind_collision.cc
-        python/bind_frustum.cc
-        python/bind_octree.cc
-        python/bind_a_star.cc
-        python/bind_scalar.cc
-        python/bind_transform.cc
-        python/bind_random.cc
+        src/python_bindings.cc
+        src/bind_vec.cc
+        src/bind_matrix.cc
+        src/bind_quaternion.cc
+        src/bind_sphere.cc
+        src/bind_aabb.cc
+        src/bind_obb.cc
+        src/bind_ray.cc
+        src/bind_line.cc
+        src/bind_plane.cc
+        src/bind_triangle.cc
+        src/bind_capsule.cc
+        src/bind_collision.cc
+        src/bind_frustum.cc
+        src/bind_octree.cc
+        src/bind_a_star.cc
+        src/bind_scalar.cc
+        src/bind_transform.cc
+        src/bind_random.cc
     )
 
     # FREE_THREADED: declares the module safe without the GIL on a free-threaded
@@ -225,7 +225,6 @@ if(ROVE_PYTHON)
     # the whole process when it is imported; no effect on a GIL build.
     nanobind_add_module(pyrove_bind FREE_THREADED ${PYROVE_SOURCES})
     target_link_libraries(pyrove_bind PRIVATE rove)
-    target_include_directories(pyrove_bind PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/python)
 
     # Override nanobind's default -Os with -O3 for maximum performance.
     # nanobind_add_module adds -Os to minimize binary size, but for a math
@@ -264,11 +263,18 @@ if(ROVE_INSTALL AND NOT SKBUILD)
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     # the real headers go where the shims would point: <rove/x.h> is the header itself once installed
-    install(DIRECTORY src/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rove FILES_MATCHING PATTERN "*.h")
+    # (not the Python bindings': they need nanobind)
+    install(DIRECTORY src/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rove FILES_MATCHING PATTERN "*.h"
+        PATTERN "bind_*.h" EXCLUDE PATTERN "python_bindings.h" EXCLUDE)
     install(DIRECTORY ${ROVE_FORWARDERS_DIR}/rove/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rove)
     install(EXPORT roveTargets NAMESPACE rove:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/rove)
     write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/roveConfigVersion.cmake COMPATIBILITY SameMajorVersion)
     file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/roveConfig.cmake "include(\${CMAKE_CURRENT_LIST_DIR}/roveTargets.cmake)\n")
     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/roveConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/roveConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/rove)
+    if(ROVE_TESTS)
+        add_test(NAME rove_install_headers COMMAND ${CMAKE_COMMAND} -DBUILD=${CMAKE_CURRENT_BINARY_DIR} -DCONFIG=$<CONFIG>
+            -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR} -DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/test_install
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_install_headers.cmake)
+    endif()
 endif()
