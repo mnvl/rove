@@ -51,7 +51,7 @@ cmake.version = ">=3.15"
 build-dir = "build/{wheel_tag}"
 wheel.packages = ["pyrove"]
 # (anchored: an unanchored "src" would take build/*/src too)
-sdist.include = ["/src", "/include", "/python", "/pyrove/*.py", "/pyrove/*.pyi", "/pyrove/py.typed", "/tests", "/examples", "/docs", "/CMakeLists.txt", "/LICENSE.md", "/README.md", "/CHANGELOG.md"]
+sdist.include = ["/src", "/include", "/pyrove/*.py", "/pyrove/*.pyi", "/pyrove/py.typed", "/tests", "/examples", "/docs", "/CMakeLists.txt", "/LICENSE.md", "/README.md", "/CHANGELOG.md"]
 sdist.exclude = ["/build", "__pycache__", "/.github", "/ports"]
 
 [tool.scikit-build.cmake.define]

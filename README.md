@@ -270,8 +270,8 @@ pytest -n 4 --timeout=20 examples/test_benchmark.py   # the checks on the benchm
 
 ## Architecture
 
-The library's sources and headers are in `src/` under the `rove` namespace; `include/rove/` forwards to them, `python/` has the
-bindings, `tests/` the C++ (Boost.Test) and Python (pytest) tests.
+The library's sources and headers are in `src/` under the `rove` namespace; `include/rove/` forwards to them; the Python
+bindings are `src/python_bindings.cc` and `src/bind_*.cc`, their package `pyrove/`; `tests/` has the C++ (Boost.Test) and Python (pytest) tests.
 
 ### Conventions
 - **Names**: a type names its parts as the standard library does: `<class>_type` aliases (`vec_type`, `aabb_type`,

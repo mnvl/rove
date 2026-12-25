@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `frustum::test_intersection` of a box asks each plane of the one corner farthest along its normal, not of all eight: the same answer (to the rounding, for a box that touches a plane), several
   times cheaper.
+- The Python bindings' sources are in `src/` (`python_bindings.cc`, `bind_*.cc`), as edge's are, and no longer in `python/`. An
+  install has the same headers as before: the bindings' are left out.
 
 ## [3.1.0] - 2026-12-06
 
