@@ -189,6 +189,8 @@ pyrove.value_noise(x, y, seed=7), pyrove.fbm(x, y, 4, 2.0, 0.5, 7), pyrove.split
 # octree.h: OctreeTriangle3.raycast_batch_hits(origins, directions, max_distance): per-ray origins ((N, 3) float32 in C order,
 # as the directions), and each hit's (distance, item, payload, normal) as arrays (a miss: inf, -1, -1, NaN), without the GIL;
 # raycast_batch(origin, directions, max_distance), one origin and distances only, is as it was
+# OctreeTriangle3.insert_triangles(triangles, payloads): the triangles of an (N, 3, 3) float32 array with the payloads of an (N,) int32
+# one, as an insert() of each and in one call, without the GIL
 ```
 
 `abs`, `min` and `max` are rove's, on vectors (`pyrove.min(a, b)`): `from pyrove import *` leaves them out, so Python's own stay.

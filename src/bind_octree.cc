@@ -15,6 +15,7 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/stl/pair.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -69,6 +70,33 @@ void bind_octree_triangle3(nb::module_ &m, char const *name)
 				std::unique_lock lock(lock_of(&self));
 				self.insert(triangle, payload);
 			}, "triangle"_a, "payload"_a, "Adds an item; other threads' use of the tree waits for it")
+		.def("insert_triangles",
+			[](Octree &self, nb::ndarray<T const, nb::shape<-1, 3, 3>, nb::c_contig, nb::device::cpu> triangles,
+			   nb::ndarray<std::int32_t const, nb::shape<-1>, nb::c_contig, nb::device::cpu> payloads) {
+				size_t const n = triangles.shape(0);
+				if (payloads.shape(0) != n) {
+					throw std::invalid_argument("OctreeTriangle3.insert_triangles: " + std::to_string(n) + " triangles and " +
+						std::to_string(payloads.shape(0)) + " payloads");
+				}
+				T const *const corners = triangles.data();
+				std::int32_t const *const payload = payloads.data();
+				nb::gil_scoped_release release;
+				for (size_t i = 0; i < 9 * n; ++i) {
+					if (!std::isfinite(corners[i])) {
+						throw std::invalid_argument("OctreeTriangle3.insert_triangles: triangle " + std::to_string(i / 9) +
+							" has a corner that is not finite");
+					}
+				}
+				std::unique_lock lock(lock_of(&self));
+				for (size_t i = 0; i < n; ++i) {
+					T const *const c = corners + 9 * i;
+					self.insert(Triangle(Vec3(c[0], c[1], c[2]), Vec3(c[3], c[4], c[5]), Vec3(c[6], c[7], c[8])), payload[i]);
+				}
+			}, "triangles"_a.noconvert(), "payloads"_a.noconvert(),
+			"Adds the triangles of `triangles` ((N, 3, 3) float32 in C order: N triangles of three corners of x, y, z) in their order, "
+			"triangles[i] with payloads[i] ((N,) int32), as an insert() of each does and in one call, with other Python threads "
+			"running (none may change the arrays meanwhile; one that uses the tree waits).  ValueError for arrays of different "
+			"lengths and for a corner that is NaN or infinite (it names the triangle), with nothing added; TypeError for arrays of another type, shape or order")
 		.def("build", [](Octree &self) {
 				nb::gil_scoped_release release;
 				std::unique_lock lock(lock_of(&self));

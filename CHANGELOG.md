@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- pyrove: `OctreeTriangle3.insert_triangles(triangles, payloads)` adds the triangles of an `(N, 3, 3)` float32 array, each with its
+  payload of an `(N,)` int32 array, as an `insert()` of each does and in one call, with other Python threads running. Arrays of
+  different lengths and a corner that is NaN or infinite are `ValueError` (it names the triangle), with nothing added; arrays of
+  another type, shape or order are `TypeError`.
 - `critically_damped(value, velocity, target, target_velocity, omega, dt)`: the critically damped spring after a target moving at a
   steady velocity, its exact solution (it runs with the target, `2 target_velocity / omega` behind it; any cut of the time ends in
   the same place). `omega` must be over 0. In Python too, for numbers and vectors.
