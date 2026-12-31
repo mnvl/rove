@@ -203,3 +203,98 @@ def test_raycast_batch_hits_refuses_what_is_no_ray():
         unbuilt.raycast_batch_hits(o, np.ones((2, 3), F32), 1.0)
     with pytest.raises(Exception, match="build"):                  # with no rays to trace too
         unbuilt.raycast_batch_hits(np.zeros((0, 3), F32), np.zeros((0, 3), F32), 1.0)
+
+
+# --- insert_triangles: many triangles from arrays, as one insert() of each ---
+
+
+def _empty_tree():
+    return pyrove.OctreeTriangle3(pyrove.aabb3(pyrove.vec3(-1, -1, -1), pyrove.vec3(1, 1, 1)), 4, 0.01)
+
+
+def test_insert_triangles_makes_the_tree_that_an_insert_of_each_makes():
+    rng = np.random.default_rng(7)
+    triangles = random_triangles(rng, 300)
+    payloads = rng.integers(-5, 1000, 300).astype(np.int32)
+    tree = _empty_tree()
+    tree.insert_triangles(triangles, payloads)
+    assert tree.size == 300
+    tree.build()
+    assert pickle.dumps(tree) == pickle.dumps(octree_of(triangles, payloads))
+
+
+def test_insert_triangles_adds_after_what_the_tree_has_and_in_the_arrays_order():
+    rng = np.random.default_rng(8)
+    triangles = random_triangles(rng, 40)
+    payloads = np.arange(100, 140, dtype=np.int32)
+    tree = _empty_tree()
+    tree.insert_triangles(triangles[:10], payloads[:10])
+    for t, p in zip(triangles[10:15], payloads[10:15]):
+        tree.insert(pyrove.triangle3(*(pyrove.vec3(*map(float, v)) for v in t)), int(p))
+    tree.insert_triangles(triangles[15:], payloads[15:])
+    tree.build()
+    assert pickle.dumps(tree) == pickle.dumps(octree_of(triangles, payloads))
+    # a ray down onto one triangle's centre finds an item whose payload is the one given with it
+    origins = triangles.mean(axis=1) + np.array([0, 0, 5], F32)
+    down = np.tile(np.array([0, 0, -1], F32), (40, 1))
+    _, item, payload, _ = tree.raycast_batch_hits(np.ascontiguousarray(origins, F32), down, 100.0)
+    assert (payload == payloads[item]).all() and (item >= 0).all()
+
+
+def test_insert_triangles_of_none_changes_nothing():
+    tree = _empty_tree()
+    tree.insert_triangles(np.zeros((0, 3, 3), F32), np.zeros(0, np.int32))
+    assert tree.size == 0
+
+
+def test_insert_triangles_takes_a_view_that_is_not_writable():
+    triangles = random_triangles(np.random.default_rng(9), 5)
+    triangles.setflags(write=False)
+    tree = _empty_tree()
+    tree.insert_triangles(triangles, np.arange(5, dtype=np.int32))
+    assert tree.size == 5
+
+
+@pytest.mark.parametrize("triangles, payloads", [
+    (np.zeros((4, 3, 3), F32), np.zeros(3, np.int32)),        # fewer payloads
+    (np.zeros((4, 3, 3), F32), np.zeros(5, np.int32)),        # more payloads
+    (np.zeros((0, 3, 3), F32), np.zeros(1, np.int32)),
+])
+def test_insert_triangles_of_two_lengths_is_refused_and_inserts_nothing(triangles, payloads):
+    tree = _empty_tree()
+    tree.insert(pyrove.triangle3(pyrove.vec3(0, 0, 0), pyrove.vec3(1, 0, 0), pyrove.vec3(0, 1, 0)), 1)
+    with pytest.raises(ValueError, match=f"{len(triangles)}.*{len(payloads)}"):
+        tree.insert_triangles(triangles, payloads)
+    assert tree.size == 1
+
+
+@pytest.mark.parametrize("triangles, payloads", [
+    (np.zeros((4, 3, 3), np.float64), np.zeros(4, np.int32)),             # not rounded to float32
+    (np.zeros((4, 3, 3), F32), np.zeros(4, np.int64)),                    # not narrowed
+    (np.zeros((4, 3, 3), F32), np.zeros(4, np.float32)),
+    (np.zeros((4, 9), F32), np.zeros(4, np.int32)),
+    (np.zeros((4, 3, 2), F32), np.zeros(4, np.int32)),
+    (np.zeros((4, 2, 3), F32), np.zeros(4, np.int32)),
+    (np.zeros((3, 3), F32), np.zeros(1, np.int32)),
+    (np.zeros((4, 3, 3), F32), np.zeros((4, 1), np.int32)),
+    (np.asfortranarray(np.zeros((4, 3, 3), F32)), np.zeros(4, np.int32)),
+    (np.zeros((8, 3, 3), F32)[::2], np.zeros(4, np.int32)),               # not contiguous
+    ([[[0.0] * 3] * 3] * 4, [0] * 4),
+])
+def test_insert_triangles_takes_only_float32_n_3_3_and_int32_n_in_c_order(triangles, payloads):
+    tree = _empty_tree()
+    with pytest.raises(TypeError):
+        tree.insert_triangles(triangles, payloads)
+    assert tree.size == 0
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+@pytest.mark.parametrize("where", [(0, 0, 0), (3, 1, 2), (5, 2, 1)])
+def test_insert_triangles_refuses_a_corner_that_is_not_finite_naming_its_triangle_and_inserts_nothing(bad, where):
+    triangles = random_triangles(np.random.default_rng(10), 6)
+    triangles[where] = bad
+    tree = _empty_tree()
+    tree.insert_triangles(triangles[:2] if where[0] else triangles[1:3], np.zeros(2, np.int32))
+    with pytest.raises(ValueError, match=rf"triangle {where[0]}\b"):
+        tree.insert_triangles(triangles, np.zeros(6, np.int32))
+    assert tree.size == 2
