@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-31
+
 ### Added
 
 - pyrove: `OctreeTriangle3.insert_triangles(triangles, payloads)` adds the triangles of an `(N, 3, 3)` float32 array, each with its
